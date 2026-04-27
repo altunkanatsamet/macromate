@@ -1,0 +1,121 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block head_extra %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+
+{% block content %}
+<section class="mb-8">
+  <article class="glass animate__animated animate__fadeInDown rounded-3xl p-6 shadow-xl shadow-emerald-500/10 md:p-10">
+    <div class="mb-8 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <p class="text-xs uppercase tracking-[0.2em] text-slate-500">CampusCal Dashboard</p>
+        <h1 class="text-3xl font-black tracking-tight text-slate-900 md:text-5xl">Kalan Kalori</h1>
+      </div>
+      <div class="flex items-center gap-3">
+        <div class="metric rounded-2xl border border-slate-200 bg-white/70 px-5 py-3">
+          <p class="text-xs uppercase tracking-[0.18em] text-slate-500">Hedef</p>
+          <p id="goalMetric" class="text-2xl font-black text-cyan-600">{{ daily_goal }}</p>
+        </div>
+        <button id="openGoalModalBtn" class="rounded-xl border border-cyan-300/60 bg-cyan-50 px-4 py-2 text-sm font-bold text-cyan-700 transition-all duration-500 hover:scale-[1.02]">Hedefi Guncelle</button>
+      </div>
+    </div>
+    <div class="relative mx-auto h-[300px] w-[300px] md:h-[420px] md:w-[420px]">
+      <canvas id="calorieRing"></canvas>
+      <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+        <p id="remainingCalories" class="metric text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-emerald-500 to-cyan-500 drop-shadow-[0_0_22px_rgba(16,185,129,0.35)] md:text-7xl">{{ remaining_calories }}</p>
+        <p class="mt-2 text-sm uppercase tracking-[0.2em] text-slate-500">kcal kaldi</p>
+      </div>
+    </div>
+    <div class="mt-8 grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div class="metric rounded-2xl border border-slate-200 bg-white/70 p-4"><p class="text-xs text-slate-500">Toplam</p><p id="totalCalories" class="text-2xl font-black text-slate-900">{{ totals.calories }}</p></div>
+      <div class="metric rounded-2xl border border-slate-200 bg-white/70 p-4"><p class="text-xs text-slate-500">Protein</p><p id="totalProtein" class="text-2xl font-black text-slate-900">{{ totals.protein }}g</p></div>
+      <div class="metric rounded-2xl border border-slate-200 bg-white/70 p-4"><p class="text-xs text-slate-500">Karb</p><p id="totalCarbs" class="text-2xl font-black text-slate-900">{{ totals.carbs }}g</p></div>
+      <div class="metric rounded-2xl border border-slate-200 bg-white/70 p-4"><p class="text-xs text-slate-500">Yag</p><p id="totalFat" class="text-2xl font-black text-slate-900">{{ totals.fat }}g</p></div>
+    </div>
+    <div class="mt-6 space-y-3">
+      <div><div class="mb-1 flex justify-between text-xs"><span class="text-slate-500">Protein</span><span id="macroProteinPercent" class="metric text-emerald-600">{{ macro_percentages.protein }}%</span></div><div class="h-2 rounded-full bg-slate-200"><div id="macroProteinBar" class="h-2 rounded-full bg-gradient-to-r from-emerald-400 to-cyan-400"></div></div></div>
+      <div><div class="mb-1 flex justify-between text-xs"><span class="text-slate-500">Karb</span><span id="macroCarbsPercent" class="metric text-cyan-600">{{ macro_percentages.carbs }}%</span></div><div class="h-2 rounded-full bg-slate-200"><div id="macroCarbsBar" class="h-2 rounded-full bg-gradient-to-r from-cyan-400 to-sky-400"></div></div></div>
+      <div><div class="mb-1 flex justify-between text-xs"><span class="text-slate-500">Yag</span><span id="macroFatPercent" class="metric text-emerald-600">{{ macro_percentages.fat }}%</span></div><div class="h-2 rounded-full bg-slate-200"><div id="macroFatBar" class="h-2 rounded-full bg-gradient-to-r from-teal-400 to-emerald-400"></div></div></div>
+    </div>
+  </article>
+</section>
+
+<section class="grid gap-4 lg:grid-cols-2">
+  {% for meal_key, meal_entries in meals.items %}
+  <article class="glass animate__animated animate__fadeInUp rounded-3xl p-6 transition-all duration-500 hover:scale-[1.02]">
+    <div class="mb-4 flex items-center justify-between border-b border-slate-200 pb-4">
+      <h2 class="text-xl font-black text-slate-900">{% if meal_key == 'KAH' %}Kahvalti{% elif meal_key == 'OGL' %}Ogle{% elif meal_key == 'AKS' %}Aksam{% else %}Ara Ogun{% endif %}</h2>
+      <button type="button" class="open-meal-modal inline-flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-r from-emerald-400 to-cyan-400 text-slate-950 transition-all duration-500 hover:scale-[1.02]" data-meal="{{ meal_key }}"><i class="fas fa-plus"></i></button>
+    </div>
+    <div id="meal-list-{{ meal_key }}" class="space-y-3">
+      {% for entry in meal_entries %}
+      <div class="flex items-center justify-between rounded-2xl border border-slate-200 bg-white/70 px-4 py-3"><div><p class="font-semibold text-slate-900">{{ entry.food.name }}</p><p class="metric text-xs text-slate-500">{{ entry.amount_gr }}g</p></div><p class="metric text-lg font-black text-emerald-600">{{ entry.total_calories|floatformat:0 }} kcal</p></div>
+      {% empty %}
+      <p class="text-sm text-slate-500">Henuz bir kayit yok.</p>
+      {% endfor %}
+    </div>
+  </article>
+  {% endfor %}
+</section>
+
+<section class="mt-8 grid gap-4 lg:grid-cols-2">
+  <article class="glass animate__animated animate__fadeInUp rounded-3xl p-6">
+    <h3 class="mb-3 text-lg font-black text-slate-900">Quick Add Paketleri</h3>
+    <div class="space-y-2">{% for package in quick_packages %}<button class="quick-package-btn w-full rounded-2xl border border-slate-200 bg-white/70 px-4 py-3 text-left transition-all duration-500 hover:scale-[1.02]" data-package-id="{{ package.id }}"><p class="font-semibold text-slate-900">{{ package.name }}</p><p class="text-xs text-slate-500">{{ package.description }}</p></button>{% empty %}<p class="text-sm text-slate-500">Kisayol paketi bulunamadi.</p>{% endfor %}</div>
+  </article>
+  <article class="glass animate__animated animate__fadeInUp rounded-3xl p-6">
+    <div class="mb-3 flex items-center justify-between"><h3 class="text-lg font-black text-slate-900">Community Feed</h3><a href="{% url 'tracking:social_feed' %}" class="text-sm font-semibold text-cyan-700">Tumunu Gor</a></div>
+    <div class="space-y-2">{% for friend in friends_data_preview %}<div class="flex items-center justify-between rounded-2xl border border-slate-200 bg-white/70 p-4"><div><p class="font-semibold text-slate-900">{{ friend.user.username }}</p><p class="metric text-xs text-slate-500">{{ friend.total_calories }} / {{ friend.goal }} kcal</p><p class="text-xs {% if friend.behind_target %}text-rose-600{% else %}text-emerald-600{% endif %}">{{ friend.status_text }}</p></div><button class="nudge-btn rounded-xl px-3 py-2 text-xs font-bold transition-all duration-500 hover:scale-[1.02] {% if friend.needs_nudge %}animate-pulse border border-rose-300 bg-rose-100 text-rose-700{% else %}border border-emerald-300 bg-emerald-100 text-emerald-700{% endif %}" data-user-id="{{ friend.user.id }}">Durt</button></div>{% empty %}<p class="text-sm text-slate-500">Arkadas akisi bos.</p>{% endfor %}</div>
+  </article>
+</section>
+
+<section class="mt-8">
+  <article class="glass animate__animated animate__fadeInUp rounded-3xl p-6">
+    <div class="mb-3 flex items-center justify-between">
+      <h3 class="text-lg font-black text-slate-900">Weekly Trend</h3>
+      <p class="text-xs uppercase tracking-[0.15em] text-slate-500">7 Gun</p>
+    </div>
+    <div class="h-48">
+      <canvas id="weeklyTrendChart"></canvas>
+    </div>
+  </article>
+</section>
+
+<div id="mealModal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-900/40 px-4 backdrop-blur-xl"><div class="glass w-full max-w-3xl rounded-3xl p-6"><div class="mb-4 flex items-center justify-between"><h3 class="text-2xl font-black text-slate-900">Quick Action</h3><button id="closeMealModalBtn" class="rounded-full border border-slate-200 bg-white/80 px-3 py-1 text-sm">Kapat</button></div><div class="mb-4 flex gap-2"><button class="modal-tab-btn rounded-xl border border-slate-200 bg-white/70 px-4 py-2 text-sm" data-tab="foodTab">Canli Arama</button><button class="modal-tab-btn rounded-xl border border-slate-200 bg-white/70 px-4 py-2 text-sm" data-tab="quickTab">Kisayollar</button><button class="modal-tab-btn rounded-xl border border-slate-200 bg-white/70 px-4 py-2 text-sm" data-tab="campusTab">Kampus Menusu</button></div><div id="foodTab" class="modal-tab space-y-3"><input id="foodSearchInput" type="text" placeholder="Canli arama: tavuk, yogurt, muz..." class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 outline-none transition-all duration-500 focus:border-cyan-300"><div id="searchResults" class="max-h-48 space-y-2 overflow-y-auto"></div><div id="amountSection" class="hidden rounded-2xl border border-slate-200 bg-white/80 p-4"><p id="selectedFoodName" class="font-semibold text-slate-900"></p><div class="mt-3 flex gap-3"><input id="amountInput" type="number" min="1" value="100" class="metric w-32 rounded-xl border border-slate-200 bg-white px-3 py-2"><button id="saveMealBtn" class="rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 px-4 py-2 font-bold text-slate-950 transition-all duration-500 hover:scale-[1.02]">Ekle</button></div></div></div><div id="quickTab" class="modal-tab hidden space-y-2">{% for package in quick_packages %}<button class="quick-package-btn w-full rounded-2xl border border-slate-200 bg-white/80 px-4 py-3 text-left transition-all duration-500 hover:scale-[1.02]" data-package-id="{{ package.id }}"><p class="font-semibold text-slate-900">{{ package.name }}</p><p class="text-xs text-slate-500">{{ package.description }}</p></button>{% endfor %}</div><div id="campusTab" class="modal-tab hidden space-y-2">{% for menu in campus_menus %}<button class="campus-menu-btn w-full rounded-2xl border border-slate-200 bg-white/80 px-4 py-3 text-left transition-all duration-500 hover:scale-[1.02]" data-campus-id="{{ menu.id }}" data-meal="{{ menu.meal_type }}"><p class="font-semibold text-slate-900">{{ menu.title }}</p><p class="metric text-xs text-slate-500">{{ menu.get_meal_type_display }} - {{ menu.calories_estimate }} kcal</p></button>{% endfor %}<button id="campusQuickEatBtn" class="w-full rounded-xl border border-emerald-300 bg-emerald-100 px-4 py-2 text-sm font-bold text-emerald-700 transition-all duration-500 hover:scale-[1.02]">Bugun Yemekhanede Yedim</button></div></div></div>
+<div id="goalModal" class="fixed inset-0 z-[65] hidden items-center justify-center bg-slate-900/40 px-4 backdrop-blur-xl"><div class="glass w-full max-w-md rounded-3xl p-6"><h3 class="text-2xl font-black text-slate-900">Gunluk Hedef</h3><input id="goalInput" type="number" min="800" value="{{ daily_goal }}" class="metric mt-4 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3"><div class="mt-4 flex justify-end gap-2"><button id="closeGoalModalBtn" class="rounded-xl border border-slate-200 px-4 py-2 text-sm">Vazgec</button><button id="saveGoalBtn" class="rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 px-4 py-2 text-sm font-bold text-slate-950">Kaydet</button></div></div></div>
+<div id="toast-container" class="fixed right-5 top-5 z-[70] flex flex-col gap-3"></div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'tracking/js/dashboard.js' %}"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    if (typeof initCampusCalDashboard !== "function") return;
+    initCampusCalDashboard({
+      urls: {
+        searchFood: "{% url 'tracking:search_food' %}",
+        addMeal: "{% url 'tracking:add_meal_ajax' %}",
+        quickPackage: "{% url 'tracking:add_quick_package_ajax' %}",
+        campusAdd: "{% url 'tracking:add_campus_menu_ajax' %}",
+        updateGoal: "{% url 'tracking:update_goal_ajax' %}"
+      },
+      initialMacro: {
+        protein: Number("{{ macro_percentages.protein|default:0 }}"),
+        carbs: Number("{{ macro_percentages.carbs|default:0 }}"),
+        fat: Number("{{ macro_percentages.fat|default:0 }}")
+      },
+      initialTotals: {
+        calories: Number("{{ totals.calories|default:0 }}"),
+        remaining: Number("{{ remaining_calories|default:0 }}")
+      },
+      weeklyLogs: {
+        labels: [{% for item in weekly_logs %}"{{ item.date_label }}"{% if not forloop.last %},{% endif %}{% endfor %}],
+        calories: [{% for item in weekly_logs %}{{ item.calories }}{% if not forloop.last %},{% endif %}{% endfor %}],
+        goals: [{% for item in weekly_logs %}{{ item.goal }}{% if not forloop.last %},{% endif %}{% endfor %}]
+      }
+    });
+  });
+</script>
+{% endblock %}

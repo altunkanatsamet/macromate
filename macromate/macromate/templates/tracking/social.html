@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="mx-auto max-w-4xl">
+    <div class="mb-6 animate__animated animate__fadeInDown">
+        <p class="text-xs uppercase tracking-[0.2em] text-slate-400">Social Portal</p>
+        <h1 class="text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-cyan-400">Arkadas Feed</h1>
+    </div>
+    <div class="grid grid-cols-1 gap-4">
+    {% for friend in friends_data %}
+    <div class="glass animate__animated animate__fadeInUp rounded-3xl p-5 transition-all duration-500 hover:scale-[1.02]">
+        <div class="flex flex-col items-center justify-between gap-4 md:flex-row">
+            <div class="flex items-center gap-3">
+                <div class="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-cyan-400 to-emerald-400 text-lg font-black text-slate-950">
+                {{ friend.user.username|make_list|first|upper }}
+            </div>
+            <div>
+                    <p class="text-lg font-bold">{{ friend.user.username }}</p>
+                    <p class="metric text-sm text-slate-400">{{ friend.total_calories }} / {{ friend.goal }} kcal</p>
+                    <p class="metric text-xs text-slate-500">Toplam dürtme: {{ friend.nudge_count }}</p>
+            </div>
+        </div>
+            <div class="w-full md:w-1/2">
+                <div class="mb-1 flex justify-between text-xs">
+                    <span class="text-slate-400">Ilerleme</span>
+                    <span class="metric text-emerald-300">%{{ friend.percent }}</span>
+                </div>
+                <div class="h-2 rounded-full bg-slate-900/70">
+                    <div class="friend-progress h-2 rounded-full bg-gradient-to-r from-emerald-400 to-cyan-400" data-percent="{{ friend.capped_percent }}"></div>
+            </div>
+            </div>
+            <button class="nudge-btn rounded-xl px-4 py-2 text-sm font-bold transition-all duration-500 hover:scale-[1.02] {% if friend.needs_nudge %}animate-pulse border border-rose-300/40 bg-rose-400/20 text-rose-200{% else %}border border-cyan-300/40 bg-cyan-400/15 text-cyan-200{% endif %}" data-user-id="{{ friend.user.id }}">
+                Durt
+                </button>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+    </div>
+</div>
+
+<div id="toast-container" class="fixed right-5 top-5 z-[70] flex flex-col gap-3"></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function csrfToken() {
+        const value = `; ${document.cookie}`;
+        const parts = value.split('; csrftoken=');
+        return parts.length === 2 ? parts.pop().split(';').shift() : '';
+    }
+
+    function showToast(message, tone = 'success') {
+        const toast = document.createElement('div');
+        toast.className = `glass animate__animated animate__fadeInRight rounded-xl px-4 py-3 text-sm ${tone === 'success' ? 'border-emerald-400/30 text-emerald-200' : 'border-rose-400/30 text-rose-200'}`;
+        toast.textContent = message;
+        document.getElementById('toast-container').appendChild(toast);
+        setTimeout(() => toast.remove(), 2600);
+    }
+
+    document.addEventListener('click', async (event) => {
+        const nudgeBtn = event.target.closest('.nudge-btn');
+        if (!nudgeBtn) return;
+        const response = await fetch(`/tracking/nudge/${nudgeBtn.dataset.userId}/`, {
+            method: 'POST',
+            headers: { 'X-CSRFToken': csrfToken(), 'X-Requested-With': 'XMLHttpRequest' },
+        });
+        const data = await response.json();
+        showToast(data.message, data.status === 'success' ? 'success' : 'error');
+    });
+
+    document.querySelectorAll('.friend-progress').forEach((bar) => {
+        const value = Number(bar.dataset.percent || '0');
+        bar.style.width = `${value}%`;
+    });
+</script>
+{% endblock %}
